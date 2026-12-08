@@ -1,4 +1,5 @@
 import { Download, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import {
   bioLong,
   education,
@@ -98,31 +99,44 @@ export default function AboutPage() {
         subtitle="Comment je reste informé — essentiel pour le BTS SIO."
       >
         <FadeIn>
-          <div className="max-w-3xl space-y-4 text-base leading-relaxed text-muted mb-8">
+          <div className="mb-8 max-w-3xl space-y-4 text-base leading-relaxed text-muted">
             <p>
-              Pour rester à jour dans l'univers technologique, j'effectue une veille quotidienne. Chaque soir, je jette un coup d'œil à la section <strong>Veille</strong> de mon portfolio pour découvrir et lire les articles les plus pertinents et tendances du moment.
+              Pour rester à jour dans l&apos;écosystème informatique, j&apos;effectue
+              une veille structurée autour du{" "}
+              <strong>développement applicatif moderne (.NET / Web)</strong> et
+              de la <strong>cybersécurité des applications</strong>.
             </p>
             <p>
-              <strong>Source principale :</strong> Je m'appuie sur <strong>Hacker News</strong>, une plateforme très reconnue dans l'écosystème tech, fondée par Y Combinator. Les articles y sont curatés par une communauté de développeurs et entrepreneurs de haut niveau, ce qui garantit la qualité du contenu.
+              <strong>Sources &amp; méthode :</strong> Je combine des fiches de
+              synthèse thématiques (Microsoft Learn, OWASP, MDN Web Docs,
+              CERT-FR / ANSSI) avec un flux quotidien issu de{" "}
+              <strong>Hacker News</strong> intégré directement sur mon
+              portfolio.
             </p>
             <p>
-              <strong>Avant :</strong> J'utilisais autrefois <strong>Feedly</strong> pour agréger plusieurs sources RSS. J'ai migré vers Hacker News directement via mon portfolio car c'est plus simple, plus pertinent et directement intégré à mon site.
+              <strong>Évolution :</strong> Après avoir débuté avec{" "}
+              <strong>Feedly</strong> pour agréger plusieurs flux RSS,
+              j&apos;ai centralisé ma veille directement sur ce site afin de
+              relier chaque thématique à mes projets et stages BTS SIO.
             </p>
           </div>
         </FadeIn>
 
         <div className="mt-8 rounded-[var(--radius)] border border-card-border bg-card p-6">
-          <h3 className="mb-4 font-semibold text-foreground">Accéder à ma veille</h3>
-          <p className="text-sm text-muted mb-4">
-            Retrouvez tous les articles de Hacker News directement sur mon portfolio :
+          <h3 className="mb-4 font-semibold text-foreground">
+            Accéder à ma veille
+          </h3>
+          <p className="mb-4 text-sm text-muted">
+            Retrouvez mes synthèses thématiques BTS SIO et le flux en direct
+            Hacker News :
           </p>
-          <a
+          <Link
             href="/veille"
-            className="inline-flex items-center gap-2 text-accent hover:text-accent-hover font-medium"
+            className="inline-flex items-center gap-2 font-medium text-accent hover:text-accent-hover"
           >
             Consulter la page Veille
             <ExternalLink className="h-4 w-4" aria-hidden />
-          </a>
+          </Link>
         </div>
       </Section>
 

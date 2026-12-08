@@ -4,10 +4,6 @@ import { AUTH_COOKIE, isValidSession } from "@/lib/auth";
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/login" || pathname.startsWith("/login/")) {
-    return NextResponse.next();
-  }
-
   const authenticated = await isValidSession(
     request.cookies.get(AUTH_COOKIE)?.value,
   );
@@ -22,5 +18,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/admin/:path*"],
 };

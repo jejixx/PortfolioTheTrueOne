@@ -14,7 +14,7 @@ export function createPageMetadata({
   image?: string;
 }): Metadata {
   const url = `${siteConfig.url}${path}`;
-  const ogImage = image ?? `${siteConfig.url}/og-default.png`;
+  const ogImage = image ?? `${siteConfig.url}/opengraph-image`;
 
   return {
     title,

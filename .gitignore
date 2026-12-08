@@ -35,5 +35,11 @@ yarn-error.log*
 # Local authentication logs
 /data/
 
+# Local CLI tools & scratch PDFs
+/.tools/
+/Untitled
+/ancien.pdf
+/CV — Matthias Colin.pdf
+
 # typescript
 *.tsbuildinfo

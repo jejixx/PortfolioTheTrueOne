@@ -1,7 +1,17 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+
+const emptySubscribe = () => () => {};
+
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
 
 interface FadeInProps {
   children: ReactNode;
@@ -20,11 +30,7 @@ export function FadeIn({
   onMount = false,
 }: FadeInProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
+  const isClient = useIsClient();
 
   const offset =
     direction === "up" ? 24 : direction === "down" ? -24 : 0;
@@ -33,7 +39,7 @@ export function FadeIn({
   const transition = { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const };
 
   // SSR + chargement JS : contenu visible (évite page blanche en prod)
-  if (prefersReducedMotion || !ready) {
+  if (prefersReducedMotion || !isClient) {
     return <div className={className}>{children}</div>;
   }
 

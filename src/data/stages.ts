@@ -52,8 +52,8 @@ export const stages: Stage[] = [
     ],
     competences: [
       "B1.4 — Travailler en mode projet",
-      "B2.1 — Concevoir et développer des composants d'interface (initiation)",
-      "B1.5 — Assurer le support aux utilisateurs (notions)",
+      "B2.1 — Concevoir et développer une solution applicative (initiation)",
+      "B1.5 — Mettre à disposition des utilisateurs un service informatique (notions)",
     ],
     bilan:
       "Ce stage d'observation en 3ème D m'a permis de confirmer mon intérêt pour l'informatique. J'ai découvert le monde professionnel du numérique éducatif, le travail en équipe à distance et les bases du développement web. Les ressentis et le déroulé détaillé de ma semaine sont consignés dans mon rapport Google Sites — une expérience formatrice que je mets aujourd'hui en perspective dans ma formation BTS SIO.",
@@ -85,7 +85,7 @@ export const stages: Stage[] = [
     shortDescription:
       "Stage BTS SIO chez ID Conseils (Feillens) — application desktop WPF de gestion des abonnements Microsoft 365 avec API finalisée, gestion des erreurs HTTP et méthodes asynchrones.",
     companyContext:
-      "ID Conseils (SARL) est une entreprise de services informatiques basée au 55 Rue de l'Église, 01570 Feillens, qui accompagne ses clients depuis 2004 pour la maintenance et l'évolution de leurs systèmes informatiques. Dans le cadre de mon stage BTS SIO (option SLAM), je développe une application desktop WPF (.NET 10, Syncfusion) pour la gestion des abonnements Microsoft 365 : tableau de bord, gestion des clients, gestions des abonnements, facturation et page Rapprochement dédiée aux factures fournisseurs. Une maquette mock de l'ensemble des écrans à produire guide le développement.",
+      "ID Conseils (SARL) est une entreprise de services informatiques basée au 55 Rue de l'Église, 01570 Feillens, qui accompagne ses clients depuis 2004 pour la maintenance et l'évolution de leurs systèmes informatiques. Dans le cadre de mon stage BTS SIO (option SLAM), j'ai développé une application desktop WPF (.NET 10, Syncfusion) pour la gestion des abonnements Microsoft 365 : tableau de bord, gestion des clients, gestion des abonnements, facturation et page Rapprochement dédiée aux factures fournisseurs. Une maquette mock de l'ensemble des écrans à produire guidait le développement.",
     missions: [
       "Semaine 1 — Prise en main WPF/C#, Syncfusion, tableau de bord (UserControls, KPI, graphiques)",
       "Semaine 2 — Back-end : événements, services, DTO ; écran Clients presque terminé (SfDataGrid, CRUD)",
@@ -96,10 +96,12 @@ export const stages: Stage[] = [
       "Documentation du travail réalisé (captures d'écran, fiches récap hebdomadaires)",
     ],
     competences: [
+      "B1.2 — Répondre aux incidents et aux demandes d'assistance et d'évolution",
       "B1.4 — Travailler en mode projet",
-      "B2.1 — Concevoir et développer des composants d'interface (WPF / Syncfusion)",
-      "B2.2 — Concevoir et développer des composants métier (C#)",
-      "B2.3 — Concevoir et mettre en place une solution logicielle",
+      "B1.5 — Mettre à disposition des utilisateurs un service informatique",
+      "B2.1 — Concevoir et développer une solution applicative (WPF / Syncfusion / C#)",
+      "B2.2 — Assurer la maintenance corrective ou évolutive d'une solution applicative",
+      "B2.3 — Gérer les données (DTO et API REST)",
     ],
     bilan:
       "Stage BTS SIO réalisé chez ID Conseils (juin–juillet 2026). Semaine 1 : tableau de bord WPF (Syncfusion, mock). Semaine 2 : mise en place du back-end (événements, services, DTO) et développement de l'écran Clients. Semaine 3 : finalisation des écrans Clients, Détail client, Abonnements, Facturation et préparation d'une API pour remplacer les données mock. Semaine 4 : création de l'API, utilisation de Scalar pour tester les requêtes GET, POST, PUT et DELETE, mise en place d'une journalisation console et remplacement progressif des services WPF. Semaine 5 : finalisation de l'API, gestion des erreurs HTTP, traitement des cas de type BadRequest et passage en async/await pour garder une interface réactive. Le projet m'a permis de consolider le pattern MVVM et de mieux comprendre l'intégration d'une application desktop avec une source de données réelle.",
@@ -232,6 +234,26 @@ export const stages: Stage[] = [
       {
         src: img("idconseil/01-tableau-de-bord-semaine1.png"),
         alt: "Tableau de bord WPF — semaine 1, première implémentation (ID Conseils)",
+      },
+      {
+        src: img("idconseil/02-page-detail-client-semaine2.jpg"),
+        alt: "Détail client — semaine 2, fiche client et structure de navigation",
+      },
+      {
+        src: img("idconseil/03-page-clients-semaine2.jpg"),
+        alt: "Écran Clients — semaine 2, grille SfDataGrid et actions CRUD",
+      },
+      {
+        src: img("idconseil/04-souspage-client-detail-clients-semaine3.jpg"),
+        alt: "Sous-page Détail client — semaine 3, onglets d'information client finalisés",
+      },
+      {
+        src: img("idconseil/05-page-client-abonnements-semaine3.jpg"),
+        alt: "Client abonnements — semaine 3, vue globale des abonnements Microsoft 365",
+      },
+      {
+        src: img("idconseil/06-page-facturation-semaine-3.jpg"),
+        alt: "Facturation — semaine 3, suivi des factures client et fournisseur",
       },
       {
         src: img("idconseil/07-page-admin-semaine4.jpg"),

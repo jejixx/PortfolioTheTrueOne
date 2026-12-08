@@ -4,9 +4,40 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Container } from "@/components/ui/Container";
+import { createPageMetadata } from "@/lib/seo";
 
 interface ReportDetailPageProps {
   params: Promise<{ slug: string }>;
+}
+
+const SLUG_PATTERN = /^[a-zA-Z0-9-]+$/;
+const DOCS_DIR = path.resolve(process.cwd(), "docs");
+
+function resolveReportPath(slug: string): string | null {
+  if (!SLUG_PATTERN.test(slug)) {
+    return null;
+  }
+
+  const candidate = path.resolve(DOCS_DIR, `${slug}.md`);
+  if (!candidate.startsWith(`${DOCS_DIR}${path.sep}`)) {
+    return null;
+  }
+
+  if (!fs.existsSync(candidate)) {
+    return null;
+  }
+
+  return candidate;
+}
+
+function extractReportTitle(source: string, fallback: string): string {
+  return (
+    source
+      .split("\n")
+      .find((line) => line.startsWith("# "))
+      ?.replace(/^#\s*/, "")
+      .trim() || fallback
+  );
 }
 
 function escapeHtml(value: string): string {
@@ -14,60 +45,86 @@ function escapeHtml(value: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
+    .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
 
-function resolvePublicAssetPath(src: string): string {
-  const normalized = src.replace(/\\/g, "/");
+function resolvePublicAssetPath(src: string): string | null {
+  const normalized = src.trim().replace(/\\/g, "/");
 
+  if (normalized.startsWith("https://")) return normalized;
   if (normalized.startsWith("/")) return normalized;
-  if (normalized.startsWith("../public/")) return `/${normalized.replace(/^\.\.\/public\//, "")}`;
-  if (normalized.startsWith("public/")) return `/${normalized}`;
+  if (normalized.startsWith("../public/")) {
+    return `/${normalized.replace(/^\.\.\/public\//, "")}`;
+  }
+  if (normalized.startsWith("public/")) return `/${normalized.replace(/^public\//, "")}`;
   if (normalized.startsWith("./")) return `/${normalized.replace(/^\.\//, "")}`;
   if (normalized.startsWith("../")) return `/${normalized.replace(/^\.\.\//, "")}`;
 
-  return src;
+  return null;
 }
 
 function renderInlineMarkdown(value: string): string {
   let html = escapeHtml(value);
 
-  html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(
+    /`([^`]+)`/g,
+    '<code class="rounded bg-muted-bg px-1.5 py-0.5 font-mono text-xs text-foreground">$1</code>',
+  );
+  html = html.replace(
+    /\*\*([^*]+)\*\*/g,
+    '<strong class="font-semibold text-foreground">$1</strong>',
+  );
   html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-  html = html.replace(/\[([^\]]+)\]\((\/[^)]+)\)/g, '<a href="$2">$1</a>');
+  html = html.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer" class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">$1</a>',
+  );
+  html = html.replace(
+    /\[([^\]]+)\]\((\/[^)]+)\)/g,
+    '<a href="$2" class="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">$1</a>',
+  );
 
   return html;
 }
 
-function markdownToHtml(markdown: string): string {
+function markdownToHtml(markdown: string, skipLeadingTitle = true): string {
   const normalized = markdown.replace(/\r\n/g, "\n").trim();
   const blocks = normalized.split(/\n\s*\n/);
   const html: string[] = [];
+  let skippedTitle = false;
 
   for (const block of blocks) {
     const trimmed = block.trim();
     if (!trimmed) continue;
 
     if (trimmed.startsWith("### ")) {
-      html.push(`<h3>${renderInlineMarkdown(trimmed.replace(/^###\s*/, ""))}</h3>`);
+      html.push(
+        `<h3 class="mt-6 mb-2 text-lg font-semibold text-foreground">${renderInlineMarkdown(trimmed.replace(/^###\s*/, ""))}</h3>`,
+      );
       continue;
     }
 
     if (trimmed.startsWith("## ")) {
-      html.push(`<h2>${renderInlineMarkdown(trimmed.replace(/^##\s*/, ""))}</h2>`);
+      html.push(
+        `<h2 class="mt-8 mb-3 border-b border-card-border pb-2 text-xl font-bold text-foreground">${renderInlineMarkdown(trimmed.replace(/^##\s*/, ""))}</h2>`,
+      );
       continue;
     }
 
     if (trimmed.startsWith("# ")) {
-      html.push(`<h1>${renderInlineMarkdown(trimmed.replace(/^#\s*/, ""))}</h1>`);
+      if (skipLeadingTitle && !skippedTitle) {
+        skippedTitle = true;
+        continue;
+      }
+      html.push(
+        `<h2 class="mt-8 mb-3 text-2xl font-bold text-foreground">${renderInlineMarkdown(trimmed.replace(/^#\s*/, ""))}</h2>`,
+      );
       continue;
     }
 
     if (trimmed.startsWith("---")) {
-      html.push("<hr />");
+      html.push('<hr class="my-6 border-card-border" />');
       continue;
     }
 
@@ -76,9 +133,13 @@ function markdownToHtml(markdown: string): string {
       if (match) {
         const [, alt, src] = match;
         const publicSrc = resolvePublicAssetPath(src);
-        html.push(
-          `<figure class="my-6 overflow-hidden rounded-[var(--radius)] border border-card-border bg-card"><img src="${publicSrc}" alt="${escapeHtml(alt)}" class="w-full rounded-[var(--radius)] object-contain bg-white p-4" /><figcaption class="px-4 pb-4 pt-2 text-sm text-muted">${renderInlineMarkdown(alt)}</figcaption></figure>`,
-        );
+        if (publicSrc) {
+          const safeSrc = escapeHtml(publicSrc);
+          const safeAlt = escapeHtml(alt);
+          html.push(
+            `<figure class="my-6 overflow-hidden rounded-[var(--radius)] border border-card-border bg-card"><img src="${safeSrc}" alt="${safeAlt}" class="w-full rounded-[var(--radius)] bg-white object-contain p-4" loading="lazy" /><figcaption class="px-4 pb-4 pt-2 text-sm text-muted">${renderInlineMarkdown(alt)}</figcaption></figure>`,
+          );
+        }
         continue;
       }
     }
@@ -89,19 +150,31 @@ function markdownToHtml(markdown: string): string {
         .map((r) => r.trim())
         .filter(Boolean);
       const headers = rows[0].split("|").slice(1, -1).map((cell) => cell.trim());
-      const body = rows.slice(2).map((row) => row.split("|").slice(1, -1).map((cell) => cell.trim()));
+      const body = rows
+        .slice(2)
+        .map((row) => row.split("|").slice(1, -1).map((cell) => cell.trim()));
 
-      if (headers.length > 0 && body.length >= 0) {
-        const headerHtml = headers.map((header) => `<th>${renderInlineMarkdown(header)}</th>`).join("");
+      if (headers.length > 0) {
+        const headerHtml = headers
+          .map(
+            (header) =>
+              `<th scope="col" class="border-b border-card-border px-4 py-2.5 font-semibold text-foreground">${renderInlineMarkdown(header)}</th>`,
+          )
+          .join("");
         const bodyHtml = body
           .map(
             (row) =>
-              `<tr>${row.map((cell) => `<td>${renderInlineMarkdown(cell)}</td>`).join("")}</tr>`,
+              `<tr class="border-b border-card-border last:border-b-0">${row
+                .map(
+                  (cell) =>
+                    `<td class="px-4 py-2.5 align-top text-muted">${renderInlineMarkdown(cell)}</td>`,
+                )
+                .join("")}</tr>`,
           )
           .join("");
 
         html.push(
-          `<table class="my-6 w-full overflow-hidden rounded-[var(--radius)] border border-card-border text-left text-sm"><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`,
+          `<div class="my-6 overflow-x-auto rounded-[var(--radius)] border border-card-border"><table class="w-full border-collapse text-left text-sm"><thead class="bg-muted-bg"><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`,
         );
         continue;
       }
@@ -112,10 +185,15 @@ function markdownToHtml(markdown: string): string {
         .split("\n")
         .map((line) => line.trim())
         .filter((line) => /^[-*]\s+/.test(line))
-        .map((line) => `<li>${renderInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`)
+        .map(
+          (line) =>
+            `<li class="leading-relaxed">${renderInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`,
+        )
         .join("");
 
-      html.push(`<ul class="my-4 list-disc space-y-2 pl-6 text-muted">${items}</ul>`);
+      html.push(
+        `<ul class="my-4 list-disc space-y-2 pl-6 text-muted">${items}</ul>`,
+      );
       continue;
     }
 
@@ -124,7 +202,9 @@ function markdownToHtml(markdown: string): string {
         .split("\n")
         .map((line) => renderInlineMarkdown(line.replace(/^>\s?/, "")))
         .join("<br />");
-      html.push(`<blockquote class="my-6 border-l-2 border-accent pl-4 italic text-muted">${quote}</blockquote>`);
+      html.push(
+        `<blockquote class="my-6 border-l-2 border-accent pl-4 italic text-muted">${quote}</blockquote>`,
+      );
       continue;
     }
 
@@ -139,30 +219,39 @@ function markdownToHtml(markdown: string): string {
 }
 
 export async function generateStaticParams() {
-  const docsDir = path.join(process.cwd(), "docs");
-  const files = fs.existsSync(docsDir)
-    ? fs.readdirSync(docsDir).filter((file) => file.endsWith(".md"))
+  const files = fs.existsSync(DOCS_DIR)
+    ? fs.readdirSync(DOCS_DIR).filter((file) => file.endsWith(".md"))
     : [];
 
   return files.map((file) => ({ slug: file.replace(/\.md$/, "") }));
 }
 
+export async function generateMetadata({ params }: ReportDetailPageProps) {
+  const { slug } = await params;
+  const reportPath = resolveReportPath(slug);
+  if (!reportPath) return {};
+
+  const source = fs.readFileSync(reportPath, "utf8");
+  const title = extractReportTitle(source, slug);
+
+  return createPageMetadata({
+    title,
+    description: `${title} — Compte rendu hebdomadaire de stage BTS SIO chez ID Conseils.`,
+    path: `/rapports/${slug}`,
+  });
+}
+
 export default async function ReportDetailPage({ params }: ReportDetailPageProps) {
   const { slug } = await params;
-  const reportPath = path.join(process.cwd(), "docs", `${slug}.md`);
+  const reportPath = resolveReportPath(slug);
 
-  if (!fs.existsSync(reportPath)) {
+  if (!reportPath) {
     notFound();
   }
 
   const source = fs.readFileSync(reportPath, "utf8");
-  const html = markdownToHtml(source);
-
-  const title = source
-    .split("\n")
-    .find((line) => line.startsWith("# "))
-    ?.replace(/^#\s*/, "")
-    .trim();
+  const title = extractReportTitle(source, slug);
+  const html = markdownToHtml(source, true);
 
   return (
     <article className="py-12 md:py-16">
@@ -180,13 +269,13 @@ export default async function ReportDetailPage({ params }: ReportDetailPageProps
             Rapport de stage
           </p>
           <h1 className="mt-3 text-3xl font-bold text-foreground md:text-4xl">
-            {title ?? slug}
+            {title}
           </h1>
         </header>
 
-        <div className="mt-8 rounded-[var(--radius)] border border-card-border bg-card p-4 md:p-6">
+        <div className="mt-8 rounded-[var(--radius)] border border-card-border bg-card p-6 md:p-8">
           <div
-            className="prose prose-invert max-w-none"
+            className="max-w-none"
             dangerouslySetInnerHTML={{ __html: html }}
           />
         </div>

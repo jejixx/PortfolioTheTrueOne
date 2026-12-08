@@ -5,7 +5,11 @@ import { loginAction, type LoginState } from "@/app/actions/auth";
 
 const initialState: LoginState = {};
 
-export function LoginForm() {
+interface LoginFormProps {
+  redirectTo: string;
+}
+
+export function LoginForm({ redirectTo }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(
     loginAction,
     initialState,
@@ -13,6 +17,7 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="mt-8 space-y-5">
+      <input type="hidden" name="from" value={redirectTo} />
       <div>
         <label
           htmlFor="username"

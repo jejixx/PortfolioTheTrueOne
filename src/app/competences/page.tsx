@@ -28,12 +28,9 @@ export default function CompetencesPage() {
         subtitle={`Option ${siteConfig.option} — cartographie des compétences officielles et du niveau de maîtrise estimé.`}
       >
         <p className="max-w-3xl text-muted">
-          Les niveaux indiqués sont une auto-évaluation honnête, consolidée par
-          les projets, stages et évaluations. Modifiez l&apos;option dans{" "}
-          <code className="rounded bg-muted-bg px-1 text-sm">
-            src/config/site.ts
-          </code>{" "}
-          pour adapter l&apos;affichage SLAM / SISR.
+          Les niveaux indiqués reflètent mon niveau de maîtrise actuel, consolidé
+          au fil de mes projets académiques, de mon stage chez ID Conseils et de
+          ma veille technologique (référentiel RNCP35340).
         </p>
       </Section>
 

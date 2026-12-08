@@ -12,9 +12,10 @@ import { cn } from "@/lib/utils";
 
 interface NavbarProps {
   theme: Theme;
+  isAuthenticated: boolean;
 }
 
-export function Navbar({ theme }: NavbarProps) {
+export function Navbar({ theme, isAuthenticated }: NavbarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -66,20 +67,24 @@ export function Navbar({ theme }: NavbarProps) {
 
         <div className="flex items-center gap-2">
           <ThemeToggle initialTheme={theme} />
-          <Link
-            href="/admin/connexions"
-            className="hidden rounded-[var(--radius)] px-3 py-2 text-sm font-medium text-muted hover:bg-muted-bg hover:text-foreground sm:block"
-          >
-            Admin
-          </Link>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="hidden rounded-[var(--radius)] px-3 py-2 text-sm font-medium text-muted hover:bg-muted-bg hover:text-foreground sm:block"
-            >
-              Déconnexion
-            </button>
-          </form>
+          {isAuthenticated ? (
+            <>
+              <Link
+                href="/admin/connexions"
+                className="hidden rounded-[var(--radius)] px-3 py-2 text-sm font-medium text-muted hover:bg-muted-bg hover:text-foreground sm:block"
+              >
+                Admin
+              </Link>
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="hidden rounded-[var(--radius)] px-3 py-2 text-sm font-medium text-muted hover:bg-muted-bg hover:text-foreground sm:block"
+                >
+                  Déconnexion
+                </button>
+              </form>
+            </>
+          ) : null}
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-card-border bg-card md:hidden"
@@ -122,6 +127,29 @@ export function Navbar({ theme }: NavbarProps) {
               </li>
             );
           })}
+          {isAuthenticated ? (
+            <>
+              <li className="mt-2 border-t border-card-border pt-2">
+                <Link
+                  href="/admin/connexions"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-[var(--radius)] px-3 py-3 text-base font-medium text-foreground hover:bg-muted-bg"
+                >
+                  Admin — Connexions
+                </Link>
+              </li>
+              <li>
+                <form action={logoutAction} onSubmit={() => setOpen(false)}>
+                  <button
+                    type="submit"
+                    className="block w-full rounded-[var(--radius)] px-3 py-3 text-left text-base font-medium text-danger hover:bg-muted-bg"
+                  >
+                    Déconnexion
+                  </button>
+                </form>
+              </li>
+            </>
+          ) : null}
         </ul>
       </div>
     </header>

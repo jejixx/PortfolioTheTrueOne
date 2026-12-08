@@ -20,7 +20,7 @@ export function Section({
   containerClassName,
 }: SectionProps) {
   return (
-    <section id={id} className={cn("py-16 md:py-20", className)} aria-labelledby={title ? `${id}-title` : undefined}>
+    <section id={id} className={cn("py-16 md:py-20", className)} aria-labelledby={id && title ? `${id}-title` : undefined}>
       <Container className={containerClassName}>
         {(title || subtitle) && (
           <header className="mb-10 max-w-2xl">

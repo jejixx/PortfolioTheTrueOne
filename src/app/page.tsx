@@ -11,9 +11,9 @@ import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { siteConfig } from "@/config/site";
 import { bioLong } from "@/data/about";
-import { getFeaturedProjects } from "@/data/projects";
+import { getFeaturedProjects, projects } from "@/data/projects";
 import { stages } from "@/data/stages";
-import { homeStats, skillCategories } from "@/data/skills";
+import { skillCategories } from "@/data/skills";
 import { createPageMetadata, personJsonLd } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -25,6 +25,15 @@ export const metadata = createPageMetadata({
 export default function HomePage() {
   const featured = getFeaturedProjects();
   const currentStage = stages.find((stage) => stage.slug === "stage-idconseil");
+  const totalSkills = skillCategories.reduce(
+    (sum, group) => sum + group.skills.length,
+    0,
+  );
+  const homeStats = [
+    { label: "Compétences techniques", value: String(totalSkills) },
+    { label: "Projets réalisés", value: String(projects.length) },
+    { label: "Stages & immersions", value: String(stages.length) },
+  ];
 
   return (
     <>
@@ -132,7 +141,7 @@ export default function HomePage() {
         <Section
           id="stage"
           title="Dernier stage"
-          subtitle="Semaine 5 : finalisation de l'API, gestion des erreurs HTTP et validation des cas d'échec dans l'application WPF."
+          subtitle="5 semaines chez ID Conseils (juin–juillet 2026) : application desktop WPF (.NET 10, Syncfusion) et API REST pour la gestion des abonnements Microsoft 365."
           className="bg-muted-bg/50"
         >
           <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
@@ -143,26 +152,32 @@ export default function HomePage() {
             <FadeIn>
               <Card className="h-full p-6">
                 <p className="text-sm font-semibold uppercase tracking-wider text-accent">
-                  Semaine 5
+                  Stage BTS SIO · Juin–Juillet 2026
                 </p>
                 <h3 className="mt-2 text-xl font-semibold text-foreground">
-                  Ce qui a avancé cette semaine
+                  Ce qui a été réalisé
                 </h3>
                 <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted">
                   <li>
-                    Finalisation de l&apos;API et remplacement complet des dernières données mock.
+                    Conception de l&apos;interface WPF (.NET 10, Syncfusion)
+                    selon la maquette : tableau de bord, clients, abonnements,
+                    facturation et rapprochement.
                   </li>
                   <li>
-                    Gestion plus rigoureuse des erreurs HTTP, notamment les réponses BadRequest et les cas de données absentes.
+                    Structuration back-end (services, DTO, événements) et
+                    remplacement des données mock par une API REST dédiée.
                   </li>
                   <li>
-                    Passage des méthodes critiques en async/await pour garder l&apos;interface réactive lors des appels réseau.
+                    Tests des endpoints GET, POST, PUT et DELETE avec Scalar et
+                    journalisation console des requêtes.
                   </li>
                   <li>
-                    Validation des scénarios d&apos;échec et stabilisation de l&apos;application WPF.
+                    Gestion rigoureuse des erreurs HTTP (BadRequest, ressources
+                    supprimées) et appels asynchrones (async/await).
                   </li>
                   <li>
-                    Documentation hebdomadaire et préparation du bilan final pour la soutenance.
+                    Rédaction de 5 fiches récapitulatives hebdomadaires et
+                    préparation du bilan de soutenance E5/E6.
                   </li>
                 </ul>
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -183,7 +198,6 @@ export default function HomePage() {
         id="competences"
         title="Compétences"
         subtitle="Aperçu par domaine — détail sur la page Compétences."
-        className="bg-muted-bg/50"
       >
         <div className="grid gap-10 lg:grid-cols-2">
           {skillCategories.map((group) => (

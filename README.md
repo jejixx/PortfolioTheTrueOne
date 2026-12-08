@@ -1,18 +1,19 @@
 # Portfolio BTS SIO
 
-Site portfolio pour étudiant·e BTS SIO (Services Informatiques aux Organisations) — vitrine professionnelle et support de présentation pour les épreuves E5/E6.
+Site portfolio pour étudiant·e BTS SIO (Services Informatiques aux Organisations, option SLAM) — vitrine professionnelle publique et support de présentation pour les épreuves E5/E6.
 
 **Dépôt GitHub :** [github.com/jejixx/PortfolioTheTrueOne](https://github.com/jejixx/PortfolioTheTrueOne)
 
 ## Stack
 
-- **Next.js 16** (App Router, Server Components)
+- **Next.js 16** (App Router, Server Components, Server Actions)
 - **TypeScript** (strict)
 - **Tailwind CSS v4** (design tokens CSS)
 - **Framer Motion** (animations, `prefers-reduced-motion`)
 - **lucide-react** (icônes)
-- **Resend** (formulaire de contact)
-- Données locales typées (`src/data/*.ts`) — pas de base de données
+- **Resend** + **Zod** (formulaire de contact validé côté serveur)
+- **Données du portfolio** : fichiers locaux typés (`src/data/*.ts`) et comptes rendus Markdown (`docs/*.md`)
+- **PostgreSQL (Neon)** + **jose** : stockage des sessions administrateur (`auth_sessions`) et du journal des connexions (`login_attempts`)
 
 ## Prérequis
 
@@ -43,27 +44,37 @@ Ouvrez [http://localhost:3000](http://localhost:3000).
 
 ## Variables d'environnement
 
-Copiez `.env.example` vers `.env.local` (ne jamais committer `.env.local`).
+Copiez `.env.example` vers `.env.local` (ne jamais committer `.env.local` ni `.env`).
 
 | Variable | Description |
 |----------|-------------|
-| `NEXT_PUBLIC_SITE_URL` | URL publique du site (SEO, sitemap, Open Graph) |
-| `AUTH_USERNAME` | Identifiant de connexion au portfolio |
-| `AUTH_PASSWORD` | Mot de passe de connexion au portfolio |
-| `AUTH_SECRET` | Clé secrète longue et aléatoire utilisée pour signer la session |
+| `NEXT_PUBLIC_SITE_URL` | URL publique du site (SEO, sitemap, Open Graph, ex. `https://www.jejixx.fr`) |
+| `DATABASE_URL` | Chaîne de connexion Postgres / Neon (`POSTGRES_URL` et `POSTGRES_URL_NON_POOLING` sont aussi reconnues) |
+| `AUTH_USERNAME` | Identifiant de connexion à l'espace d'administration (`/admin/*`) |
+| `AUTH_PASSWORD` | Mot de passe de connexion à l'espace d'administration |
+| `AUTH_SECRET` | Clé secrète longue et aléatoire utilisée pour signer le JWT de session |
 | `RESEND_API_KEY` | Clé API [Resend](https://resend.com) pour le formulaire de contact |
 | `CONTACT_EMAIL` | Adresse qui reçoit les messages du formulaire |
 | `RESEND_FROM` | Expéditeur (par défaut `Portfolio <onboarding@resend.dev>`) |
 
 **Mode test Resend :** avec `onboarding@resend.dev`, les e-mails ne peuvent être envoyés **qu’à l’adresse du compte Resend** (souvent la même que `CONTACT_EMAIL`). Pour envoyer vers d’autres adresses, vérifiez un domaine sur [resend.com/domains](https://resend.com/domains).
 
-Le site redirige toute route applicative non authentifiée vers `/login`. Définissez les trois variables `AUTH_*` dans `.env.local` et utilisez des valeurs fortes en production. Les fichiers statiques et les ressources internes de Next.js restent accessibles pour permettre au formulaire de connexion de fonctionner.
+### Contrôle d'accès & espace d'administration
 
-La page `/admin/connexions` affiche les adresses IP et les informations des tentatives de connexion. Les données sont stockées dans la table Postgres `login_attempts` et limitées aux 500 dernières tentatives. Vercel/Neon fournit automatiquement la variable `DATABASE_URL` (les variables `POSTGRES_URL` et `POSTGRES_URL_NON_POOLING` sont également reconnues).
-
-Pour révoquer réellement les sessions lors d’une déconnexion, créez aussi cette table dans Neon :
+- **Portfolio public :** l'ensemble du portfolio (`/`, `/a-propos`, `/stages`, `/projets`, `/competences`, `/veille`, `/contact`, `/rapports/*`, `robots.txt`, `sitemap.xml`) est accessible publiquement aux recruteurs et au jury.
+- **Espace protégé (`/admin/*`) :** `src/proxy.ts` protège `/admin/:path*` et redirige vers `/login?from=...` si la session est absente, expirée ou révoquée.
+- **Journal & révocation des sessions (Postgres / Neon) :**
 
 ```sql
+CREATE TABLE login_attempts (
+  id UUID PRIMARY KEY,
+  username TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  user_agent TEXT NOT NULL,
+  success BOOLEAN NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE auth_sessions (
   id UUID PRIMARY KEY,
   username TEXT NOT NULL,
@@ -77,18 +88,13 @@ CREATE INDEX auth_sessions_active_idx
   WHERE revoked_at IS NULL;
 ```
 
-Les sessions sont automatiquement invalidées après 10 minutes sans activité. Si la table existe déjà, ajoutez la colonne avec :
-
-```sql
-ALTER TABLE auth_sessions
-ADD COLUMN IF NOT EXISTS last_activity_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-```
+Les sessions sont automatiquement invalidées après 10 minutes sans activité, et les tentatives de connexion échouées sont limitées à 5 essais par tranche de 15 minutes par adresse IP.
 
 ---
 
 ## Déploiement sur serveur Ubuntu (SSH)
 
-Procédure pour héberger le site sur une machine Linux (VM, Raspberry Pi, VPS local, etc.). L’accès reste en général **limité au réseau local** sauf configuration réseau avancée (box, domaine).
+Procédure pour héberger le site sur une machine Linux (VM, Raspberry Pi, VPS local, etc.).
 
 ### 1. Connexion SSH
 
@@ -130,8 +136,12 @@ Exemple pour un serveur en `192.168.1.38` :
 
 ```env
 NEXT_PUBLIC_SITE_URL=http://192.168.1.38:3000
+DATABASE_URL=postgresql://user:password@host/db?sslmode=require
+AUTH_USERNAME=admin
+AUTH_PASSWORD=mot_de_passe_robuste
+AUTH_SECRET=cle_secrete_aleatoire_longue
 RESEND_API_KEY=re_votre_cle
-CONTACT_EMAIL=colinmatthias9@gmail.com
+CONTACT_EMAIL=contactcolinmatthias9@gmail.com
 RESEND_FROM=Portfolio <onboarding@resend.dev>
 ```
 
@@ -145,14 +155,6 @@ npm install
 npm run build
 ```
 
-En cas d’erreur `ENOTEMPTY` sur `npm install` :
-
-```bash
-rm -rf node_modules
-npm cache clean --force
-npm install
-```
-
 ### 6. Lancer en production avec PM2
 
 ```bash
@@ -162,66 +164,26 @@ pm2 save
 pm2 startup
 ```
 
-Exécutez la commande `sudo` affichée par `pm2 startup`, puis :
-
-```bash
-pm2 save
-pm2 status
-```
-
-Le statut doit être **online**.
-
-### 7. Tester
-
-- Navigateur (même réseau Wi‑Fi) : `http://IP_DU_SERVEUR:3000`
-- Sur le serveur : `curl -I http://localhost:3000`
-
-### 8. Commandes utiles
-
-| Action | Commande |
-|--------|----------|
-| État des processus | `pm2 status` |
-| Logs / erreurs | `pm2 logs portfolio` |
-| Redémarrer | `pm2 restart portfolio` |
-| Arrêter | `pm2 stop portfolio` |
-
-### 9. Mettre à jour le site
-
-```bash
-cd ~/PortfolioTheTrueOne
-git pull
-npm install
-npm run build
-pm2 restart portfolio
-```
-
-### Dépannage serveur
-
-| Erreur | Solution |
-|--------|----------|
-| `Could not read package.json` | `cd` dans `PortfolioTheTrueOne`, pas le dossier parent |
-| `Could not find a production build` | `npm run build` avant `pm2 start` |
-| PM2 `errored` (redémarrages en boucle) | `pm2 logs portfolio` puis `npm run build` et relancer PM2 |
-| Formulaire : envoi échoué | `CONTACT_EMAIL` = e-mail du compte Resend ; voir `pm2 logs portfolio` |
-| `ENOTEMPTY` sur `npm install` | `rm -rf node_modules` puis `npm install` |
-| Accueil vide / contenu invisible | Supprimer `~/Documents/package-lock.json` si présent, puis `git pull`, `npm run build`, `pm2 restart portfolio` |
-| Avertissement Next.js « multiple lockfiles » | Ne pas laisser de `package-lock.json` dans le dossier parent du projet |
-
 ---
 
 ## Déploiement public (Vercel)
 
 Pour un site accessible **depuis n’importe où** (HTTPS, URL stable) :
 
-1. Poussez le dépôt sur GitHub
-2. Importez le projet sur [vercel.com](https://vercel.com) (compte GitHub)
-3. Framework : **Next.js** (détection automatique)
-4. Variables d’environnement (Settings → Environment Variables) :
-   - `NEXT_PUBLIC_SITE_URL` = `https://votre-projet.vercel.app`
+1. Poussez le dépôt sur GitHub.
+2. Importez le projet sur [vercel.com](https://vercel.com) (compte GitHub).
+3. Framework : **Next.js** (détection automatique).
+4. Dans **Settings → Functions**, privilégiez la région **`cdg1` (Paris)** pour réduire la latence en France.
+5. Variables d’environnement (**Settings → Environment Variables**) :
+   - `NEXT_PUBLIC_SITE_URL` = `https://www.jejixx.fr`
+   - `DATABASE_URL` (connectée à votre base Neon / Vercel Postgres)
+   - `AUTH_USERNAME`
+   - `AUTH_PASSWORD`
+   - `AUTH_SECRET`
    - `RESEND_API_KEY`
    - `CONTACT_EMAIL`
    - `RESEND_FROM`
-5. Déployez — chaque `git push` redéploie automatiquement
+6. Déployez — chaque `git push` redéploie automatiquement.
 
 ---
 
@@ -231,8 +193,6 @@ Pour un site accessible **depuis n’importe où** (HTTPS, URL stable) :
 
 Éditez **`src/config/site.ts`** : nom, option (`SLAM` ou `SISR`), e-mail affiché, liens sociaux, chemin du CV.
 
-> L’e-mail affiché sur le site (`site.ts`) peut différer de `CONTACT_EMAIL` (réception des messages), sous réserve des règles Resend.
-
 ### Projets
 
 1. Ouvrez **`src/data/projects.ts`**
@@ -240,36 +200,21 @@ Pour un site accessible **depuis n’importe où** (HTTPS, URL stable) :
 3. Ajoutez une image dans `public/images/projects/`
 4. Le slug définit l’URL : `/projets/[slug]`
 
-Champs importants : `category` (`bts` | `personal`), `technologies` (pour les filtres), `competences` (référentiel), `featured` (page d’accueil).
+### Stages & rapports
 
-### Stages
+- **`src/data/stages.ts`** — URL : `/stages/[slug]`
+- **`docs/*.md`** — fiches hebdomadaires rendues sur `/rapports/[slug]`
 
-1. Éditez **`src/data/stages.ts`**
-2. URL : `/stages/[slug]`
-
-### Compétences & référentiel
+### Compétences, référentiel & veille
 
 - **`src/data/skills.ts`** — barres de compétences par catégorie
-- **`src/data/competences.ts`** — blocs BTS SIO (1, 2, 3)
-- L’option dans `site.ts` détermine les blocs mis en avant (SLAM → blocs 1+2, SISR → blocs 1+3)
+- **`src/data/competences.ts`** — blocs BTS SIO RNCP35340 (1, 2, 3)
+- **`src/data/veille.ts`** — thématique, méthodologie et synthèses de veille BTS SIO
 
-### À propos
+### À propos & CV
 
-**`src/data/about.ts`** — bio, formation, veille, centres d’intérêt.
-
-### CV
-
-Remplacez **`public/cv.pdf`** par votre fichier PDF.
-
----
-
-## Formulaire de contact
-
-- Validation **Zod** + Server Action (`src/app/contact/actions.ts`)
-- Envoi via **Resend** (`src/lib/email.ts`)
-- Configurer `RESEND_API_KEY` et `CONTACT_EMAIL` dans `.env.local` (local, serveur) ou sur Vercel
-
-Après modification de `.env.local` sur le serveur : `pm2 restart portfolio` (rebuild si changement de code).
+- **`src/data/about.ts`** — bio, formation, expériences professionnelles, langues, centres d'intérêt
+- **`public/cv.pdf`** — CV téléchargeable
 
 ---
 
@@ -287,21 +232,16 @@ Après modification de `.env.local` sur le serveur : `pm2 restart portfolio` (re
 
 ## Structure des dossiers
 
-```
+```text
 src/
-├── app/              # Pages App Router
+├── app/              # Pages App Router (/login, /admin/connexions, /veille, /rapports/[slug], etc.)
 ├── components/       # UI, layout, cartes, features
 ├── config/site.ts    # Configuration unique
-├── data/             # Contenu éditable
-├── lib/              # Utilitaires, SEO, e-mail, thème
+├── data/             # Contenu éditable (projects, stages, skills, competences, about, veille)
+├── lib/              # Utilitaires, DB, auth, SEO, e-mail, thème
 └── types/            # Types TypeScript
+docs/                 # Rapports hebdomadaires Markdown
 public/
 ├── cv.pdf
 └── images/
 ```
-
----
-
-## Licence
-
-Projet template — personnalisez et utilisez librement pour votre portfolio BTS.

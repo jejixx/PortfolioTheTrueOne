@@ -7,7 +7,7 @@ export const siteConfig: SiteConfig = {
   title: "Étudiant BTS SIO",
   option: "SLAM",
   tagline:
-    "Développeur motivé en 1re année de BTS SIO, titulaire d'un bac général Maths-SI, passionné par les nouvelles technologies.",
+    "Développeur motivé en 2e année de BTS SIO, titulaire d'un bac général Maths-SI, passionné par les nouvelles technologies.",
   description:
     "Portfolio BTS SIO de Matthias Colin — projets, expériences et compétences. Option SLAM au Lycée Le Castel (Dijon).",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",

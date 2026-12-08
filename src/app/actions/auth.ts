@@ -2,7 +2,10 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { recordLoginAttempt } from "@/lib/login-log";
+import {
+  countRecentFailedLoginAttempts,
+  recordLoginAttempt,
+} from "@/lib/login-log";
 import {
   registerSession,
   revokeSession,
@@ -12,11 +15,51 @@ import {
   AUTH_COOKIE,
   createSessionToken,
   getConfiguredCredentials,
+  safeCompare,
+  sanitizeRedirectPath,
   sessionCookieOptions,
 } from "@/lib/auth";
 
 export interface LoginState {
   error?: string;
+}
+
+const RATE_LIMIT_MAX_ATTEMPTS = 5;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const memoryFailures = new Map<string, number[]>();
+
+function pruneMemoryFailures(ip: string, now: number): number[] {
+  const recent = (memoryFailures.get(ip) ?? []).filter(
+    (timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS,
+  );
+  if (recent.length > 0) {
+    memoryFailures.set(ip, recent);
+  } else {
+    memoryFailures.delete(ip);
+  }
+  return recent;
+}
+
+function recordMemoryFailure(ip: string) {
+  const now = Date.now();
+  const recent = pruneMemoryFailures(ip, now);
+  recent.push(now);
+  memoryFailures.set(ip, recent);
+}
+
+async function isRateLimited(ip: string): Promise<boolean> {
+  const recentMemory = pruneMemoryFailures(ip, Date.now());
+  if (recentMemory.length >= RATE_LIMIT_MAX_ATTEMPTS) {
+    return true;
+  }
+
+  try {
+    const dbFailures = await countRecentFailedLoginAttempts(ip, 15);
+    return dbFailures >= RATE_LIMIT_MAX_ATTEMPTS;
+  } catch (error) {
+    console.error("[auth] Failed to query login_attempts:", error);
+    return false;
+  }
 }
 
 export async function loginAction(
@@ -25,10 +68,15 @@ export async function loginAction(
 ): Promise<LoginState> {
   const username = formData.get("username");
   const password = formData.get("password");
+  const destination = sanitizeRedirectPath(
+    formData.get("from"),
+    "/admin/connexions",
+  );
   const config = getConfiguredCredentials();
   const requestHeaders = await headers();
   const forwardedIp = requestHeaders.get("x-forwarded-for")?.split(",")[0];
-  const ip = forwardedIp?.trim() || requestHeaders.get("x-real-ip") || "inconnue";
+  const ip =
+    forwardedIp?.trim() || requestHeaders.get("x-real-ip") || "inconnue";
   const userAgent = requestHeaders.get("user-agent") || "inconnu";
 
   if (!config) {
@@ -38,35 +86,65 @@ export async function loginAction(
     };
   }
 
-  if (
-    typeof username !== "string" ||
-    typeof password !== "string" ||
-    username !== config.username ||
-    password !== config.password
-  ) {
-    await recordLoginAttempt({
-      username: typeof username === "string" ? username : "inconnu",
-      ip,
-      userAgent,
-      success: false,
-      createdAt: new Date().toISOString(),
-    });
+  if (await isRateLimited(ip)) {
+    return {
+      error:
+        "Trop de tentatives échouées. Veuillez réessayer dans 15 minutes.",
+    };
+  }
+
+  const validCredentials =
+    typeof username === "string" &&
+    typeof password === "string" &&
+    safeCompare(username, config.username) &&
+    safeCompare(password, config.password);
+
+  if (!validCredentials) {
+    recordMemoryFailure(ip);
+    try {
+      await recordLoginAttempt({
+        username: typeof username === "string" ? username : "inconnu",
+        ip,
+        userAgent,
+        success: false,
+        createdAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("[auth] Failed to record rejected login attempt:", error);
+    }
     return { error: "Identifiant ou mot de passe incorrect." };
   }
 
-  await recordLoginAttempt({
-    username,
-    ip,
-    userAgent,
-    success: true,
-    createdAt: new Date().toISOString(),
-  });
+  memoryFailures.delete(ip);
+
+  try {
+    await recordLoginAttempt({
+      username,
+      ip,
+      userAgent,
+      success: true,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("[auth] Failed to record successful login attempt:", error);
+  }
+
   const { token, sessionId } = await createSessionToken(username);
-  await registerSession(sessionId, username);
+
+  try {
+    await registerSession(sessionId, username);
+  } catch (error) {
+    console.error("[auth] Failed to register session:", error);
+    return {
+      error:
+        "Base de données indisponible pour ouvrir la session. Vérifiez DATABASE_URL et la table auth_sessions.",
+    };
+  }
+
   const cookieStore = await cookies();
   cookieStore.set(AUTH_COOKIE, token, sessionCookieOptions);
 
-  redirect("/");
+  redirect(destination);
 }
 
 export async function logoutAction() {
@@ -85,14 +163,14 @@ export async function logoutAction() {
         if (typeof payload.jti === "string") {
           await revokeSession(payload.jti);
         }
-      } catch {
-        // The cookie is deleted even when its token is already invalid.
+      } catch (error) {
+        console.error("[auth] Failed to revoke session on logout:", error);
       }
     }
   }
 
   cookieStore.delete(AUTH_COOKIE);
-  redirect("/login");
+  redirect("/");
 }
 
 export async function refreshSessionActivity() {

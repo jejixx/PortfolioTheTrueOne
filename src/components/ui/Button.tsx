@@ -33,7 +33,12 @@ type ButtonAsButton = ButtonBaseProps &
   ComponentProps<"button"> & { href?: never };
 
 type ButtonAsLink = ButtonBaseProps &
-  Omit<ComponentProps<typeof Link>, "href"> & { href: string };
+  Omit<ComponentProps<typeof Link>, "href"> & {
+    href: string;
+    download?: boolean | string;
+    target?: string;
+    rel?: string;
+  };
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink;
 
@@ -52,7 +57,37 @@ export function Button({
   );
 
   if ("href" in props && props.href) {
-    const { href, ...linkProps } = props;
+    const { href, download, target, rel, ...linkProps } = props;
+    const isExternal =
+      href.startsWith("http://") || href.startsWith("https://");
+
+    if (isExternal) {
+      return (
+        <a
+          href={href}
+          target={target ?? "_blank"}
+          rel={rel ?? "noopener noreferrer"}
+          className={classes}
+          {...(linkProps as Omit<ComponentProps<"a">, "href" | "className">)}
+        >
+          {children}
+        </a>
+      );
+    }
+
+    if (download) {
+      return (
+        <a
+          href={href}
+          download={download}
+          className={classes}
+          {...(linkProps as Omit<ComponentProps<"a">, "href" | "className">)}
+        >
+          {children}
+        </a>
+      );
+    }
+
     return (
       <Link href={href} className={classes} {...linkProps}>
         {children}

@@ -20,9 +20,8 @@ export const projects: Project[] = [
     stack: ["PHP", "HTML", "CSS", "MySQL"],
     technologies: ["PHP", "HTML", "CSS", "MySQL", "SQL", "Git", "Gitea"],
     competences: [
-      "B2.1 — Concevoir et développer des composants d'interface",
-      "B2.2 — Concevoir et développer la persistance des données",
-      "B2.3 — Concevoir et développer une application multicouche",
+      "B2.1 — Concevoir et développer une solution applicative",
+      "B2.3 — Gérer les données",
       "B1.4 — Travailler en mode projet",
     ],
     learnings: [
@@ -53,8 +52,8 @@ export const projects: Project[] = [
     stack: ["PHP", "HTML", "CSS", "MySQL"],
     technologies: ["PHP", "HTML", "CSS", "MySQL", "Git", "Gitea"],
     competences: [
-      "B2.3 — Concevoir et développer une application multicouche",
-      "B2.2 — Concevoir et développer la persistance des données",
+      "B2.2 — Assurer la maintenance corrective ou évolutive d'une solution applicative",
+      "B2.3 — Gérer les données",
       "B1.4 — Travailler en mode projet",
     ],
     learnings: [
@@ -92,10 +91,12 @@ export const projects: Project[] = [
       "GitHub",
     ],
     competences: [
-      "B2.1 — Concevoir et développer des composants d'interface",
-      "B2.3 — Concevoir et développer une application multicouche",
+      "B1.3 — Développer la présence en ligne de l'organisation",
       "B1.4 — Travailler en mode projet",
-      "B1.6 — Mettre à disposition des utilisateurs un service informatique",
+      "B1.5 — Mettre à disposition des utilisateurs un service informatique",
+      "B1.6 — Organiser son développement professionnel",
+      "B2.1 — Concevoir et développer une solution applicative",
+      "B3.2 — Assurer la cybersécurité d'une solution applicative et de son développement",
     ],
     learnings: [
       "Analyse des besoins utilisateurs et structuration du contenu",
@@ -125,7 +126,7 @@ export const projects: Project[] = [
     stack: ["Node.js", "JavaScript", "Discord.js"],
     technologies: ["Node.js", "JavaScript", "Discord.js", "Git", "GitHub"],
     competences: [
-      "B2.3 — Concevoir et développer une application multicouche",
+      "B2.1 — Concevoir et développer une solution applicative",
       "B1.4 — Travailler en mode projet",
     ],
     learnings: [
@@ -156,7 +157,7 @@ export const projects: Project[] = [
     stack: ["HTML", "CSS", "JavaScript"],
     technologies: ["HTML", "CSS", "JavaScript", "Git", "Gitea"],
     competences: [
-      "B2.1 — Concevoir et développer des composants d'interface",
+      "B2.1 — Concevoir et développer une solution applicative",
     ],
     learnings: [
       "Structuration d'un parcours utilisateur (quiz multi-étapes)",
@@ -193,8 +194,8 @@ export const projects: Project[] = [
     ],
     competences: [
       "B1.4 — Travailler en mode projet",
-      "B1.2 — Répondre aux incidents et demandes (notions)",
-      "B2.3 — Concevoir et développer une application multicouche (défis web)",
+      "B1.2 — Répondre aux incidents et aux demandes d'assistance et d'évolution (notions)",
+      "B3.2 — Assurer la cybersécurité d'une solution applicative et de son développement",
     ],
     learnings: [
       "Découverte de la cybersécurité offensive et défensive",

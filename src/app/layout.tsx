@@ -23,10 +23,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: "Espace privé",
-    template: `%s | Espace privé`,
+    default: `${siteConfig.name} — Portfolio BTS SIO`,
+    template: `%s | ${siteConfig.name}`,
   },
-  description: "Espace privé. Connexion requise.",
+  description: siteConfig.description,
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
@@ -40,9 +40,10 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
-  const authenticated = await isValidSession(
-    cookieStore.get(AUTH_COOKIE)?.value,
-  );
+  const sessionCookie = cookieStore.get(AUTH_COOKIE)?.value;
+  const authenticated = sessionCookie
+    ? await isValidSession(sessionCookie)
+    : false;
 
   return (
     <html
@@ -53,11 +54,11 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
       >
-        {authenticated ? <SkipToContent /> : null}
+        <SkipToContent />
         {authenticated ? <SessionActivity /> : null}
-        {authenticated ? <Navbar theme={theme} /> : null}
+        <Navbar theme={theme} isAuthenticated={authenticated} />
         <main id="main-content">{children}</main>
-        {authenticated ? <Footer /> : null}
+        <Footer />
       </body>
     </html>
   );

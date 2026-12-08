@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { projects } from "@/data/projects";
@@ -12,12 +14,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/stages",
     "/projets",
     "/competences",
+    "/veille",
     "/contact",
-  ].map((path) => ({
-    url: `${base}${path}`,
+  ].map((route) => ({
+    url: `${base}${route}`,
     lastModified: new Date(),
-    changeFrequency: path === "" ? "weekly" : "monthly",
-    priority: path === "" ? 1 : 0.8,
+    changeFrequency: route === "" ? "weekly" : "monthly",
+    priority: route === "" ? 1 : 0.8,
   }));
 
   const projectPages = projects.map((p) => ({
@@ -34,5 +37,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...projectPages, ...stagePages];
+  const docsDir = path.join(process.cwd(), "docs");
+  const reportSlugs = fs.existsSync(docsDir)
+    ? fs
+        .readdirSync(docsDir)
+        .filter((file) => file.endsWith(".md"))
+        .map((file) => file.replace(/\.md$/, ""))
+    : [];
+
+  const reportPages = reportSlugs.map((slug) => ({
+    url: `${base}/rapports/${slug}`,
+    lastModified: new Date(),
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
+
+  return [...staticPages, ...projectPages, ...stagePages, ...reportPages];
 }

@@ -1,7 +1,17 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+
+const emptySubscribe = () => () => {};
+
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
 
 interface StaggerListProps {
   children: ReactNode;
@@ -15,13 +25,9 @@ export function StaggerList({
   stagger = 0.08,
 }: StaggerListProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [ready, setReady] = useState(false);
+  const isClient = useIsClient();
 
-  useEffect(() => {
-    setReady(true);
-  }, []);
-
-  if (prefersReducedMotion || !ready) {
+  if (prefersReducedMotion || !isClient) {
     return <div className={className}>{children}</div>;
   }
 
@@ -51,13 +57,9 @@ export function StaggerItem({
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
-  const [ready, setReady] = useState(false);
+  const isClient = useIsClient();
 
-  useEffect(() => {
-    setReady(true);
-  }, []);
-
-  if (prefersReducedMotion || !ready) {
+  if (prefersReducedMotion || !isClient) {
     return <div className={className}>{children}</div>;
   }
 

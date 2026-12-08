@@ -1,4 +1,4 @@
-import postgres from "postgres";
+import { requireDatabase } from "@/lib/db";
 
 export interface LoginAttempt {
   id: string;
@@ -9,26 +9,10 @@ export interface LoginAttempt {
   createdAt: string;
 }
 
-const connectionString =
-  process.env.DATABASE_URL ??
-  process.env.POSTGRES_URL ??
-  process.env.POSTGRES_URL_NON_POOLING;
-
-const sql = connectionString
-  ? postgres(connectionString, {
-      max: 1,
-      prepare: false,
-    })
-  : null;
-
 export async function recordLoginAttempt(attempt: Omit<LoginAttempt, "id">) {
-  if (!sql) {
-    throw new Error(
-      "Database is not configured. Set DATABASE_URL or POSTGRES_URL.",
-    );
-  }
+  const database = requireDatabase();
 
-  await sql`
+  await database`
     INSERT INTO login_attempts (
       id, username, ip, user_agent, success, created_at
     )
@@ -44,13 +28,9 @@ export async function recordLoginAttempt(attempt: Omit<LoginAttempt, "id">) {
 }
 
 export async function getLoginAttempts() {
-  if (!sql) {
-    throw new Error(
-      "Database is not configured. Set DATABASE_URL or POSTGRES_URL.",
-    );
-  }
+  const database = requireDatabase();
 
-  const rows = await sql<
+  const rows = await database<
     Array<{
       id: string;
       username: string;
@@ -74,4 +54,20 @@ export async function getLoginAttempts() {
     success: row.success,
     createdAt: row.created_at.toISOString(),
   }));
+}
+
+export async function countRecentFailedLoginAttempts(
+  ip: string,
+  windowMinutes = 15,
+): Promise<number> {
+  const database = requireDatabase();
+  const rows = await database<Array<{ count: string }>>`
+    SELECT COUNT(*)::text AS count
+    FROM login_attempts
+    WHERE ip = ${ip}
+      AND success = false
+      AND created_at > NOW() - (${windowMinutes} * INTERVAL '1 minute')
+  `;
+
+  return Number(rows[0]?.count ?? 0);
 }

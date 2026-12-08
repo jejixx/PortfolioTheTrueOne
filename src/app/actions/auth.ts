@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getClientIp } from "@/lib/client-ip";
 import {
   countRecentFailedLoginAttempts,
   recordLoginAttempt,
@@ -74,9 +75,7 @@ export async function loginAction(
   );
   const config = getConfiguredCredentials();
   const requestHeaders = await headers();
-  const forwardedIp = requestHeaders.get("x-forwarded-for")?.split(",")[0];
-  const ip =
-    forwardedIp?.trim() || requestHeaders.get("x-real-ip") || "inconnue";
+  const ip = getClientIp(requestHeaders);
   const userAgent = requestHeaders.get("user-agent") || "inconnu";
 
   if (!config) {

@@ -28,6 +28,20 @@ export function ContactForm() {
 
   return (
     <form ref={formRef} action={formAction} className="space-y-5" noValidate>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden"
+      >
+        <label htmlFor="website">Site web</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
+
       <FormField
         id="name"
         label="Nom"

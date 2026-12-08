@@ -34,12 +34,13 @@ export async function sendContactEmail(
   const resend = new Resend(apiKey);
   const to = process.env.CONTACT_EMAIL ?? siteConfig.email;
   const from = process.env.RESEND_FROM ?? "Portfolio <onboarding@resend.dev>";
+  const safeName = payload.name.replace(/[\r\n]+/g, " ").trim();
 
   const { error } = await resend.emails.send({
     from,
     to,
     replyTo: payload.email,
-    subject: `[Portfolio] Message de ${payload.name}`,
+    subject: `[Portfolio] Message de ${safeName}`,
     html: `
       <h2>Nouveau message depuis le portfolio</h2>
       <p><strong>Nom :</strong> ${escapeHtml(payload.name)}</p>
